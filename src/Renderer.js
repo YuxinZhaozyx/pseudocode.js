@@ -580,6 +580,43 @@ Renderer.prototype._newLine = function () {
     }
 };
 
+Renderer.prototype._newLineStatex = function () {
+    this._closeLineIfAny();
+
+    this._openLine = true;
+
+    // For every new line, reset the relative sizing of text style
+    this._globalTextStyle.outerFontSize(1.0);
+
+    var indentSize = this._options.indentSize;
+    // if this line is for code (e.g. \STATE)
+    if (this._blockLevel > 0) {
+        this._html.beginP('ps-line ps-code', this._globalTextStyle.toCSS());
+
+        // We need to consider the indent width for linenumbers and scopelines
+        var extraIndentSize = this._options.lineNumber ? indentSize * 1.25 : 0;
+        extraIndentSize += this._options.scopeLines ? indentSize * 0.1 : 0;
+
+        // We add this width if we need to pad the line (e.g., with linenumber).
+        // We don't need to handle scope lines here, as they do not add any extra text in the line.
+        if (this._options.lineNumber) {
+            this._html
+                .beginSpan('ps-linenum', {
+                    'left': `${-((this._blockLevel - 1) * (extraIndentSize))}em`,
+                })
+                .putText("")
+                .endSpan();
+        }
+    }
+    // if this line is for pre-conditions (e.g. \REQUIRE)
+    else {
+        this._html.beginP('ps-line', {
+            'text-indent': `${-indentSize}em`,
+            'padding-left': `${indentSize}em`,
+        }, this._globalTextStyle.toCSS());
+    }
+};
+
 Renderer.prototype._closeLineIfAny = function () {
     if (!this._openLine) return;
 
@@ -876,6 +913,7 @@ Renderer.prototype._buildTree = function (node) {
             var stmtName = node.value;
             var displayStmtName = {
                 'state': '',
+                'statex': '',
                 'ensure': 'Ensure: ',
                 'require': 'Require: ',
                 'input': 'Input: ',
@@ -884,7 +922,11 @@ Renderer.prototype._buildTree = function (node) {
                 'return': 'return ',
             }[stmtName];
 
-            this._newLine();
+            if (stmtName === 'statex')
+                this._newLineStatex();
+            else
+                this._newLine();
+
             if (displayStmtName) this._typeKeyword(displayStmtName);
             textNode = node.children[0];
             this._buildTree(textNode);

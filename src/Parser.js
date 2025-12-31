@@ -398,7 +398,7 @@ Parser.prototype._parseUpon = function () {
 };
 
 var IO_STATEMENTS = ['ensure', 'require', 'input', 'output'];
-var STATEMENTS = ['state', 'print', 'return'];
+var STATEMENTS = ['state', 'statex', 'print', 'return'];
 Parser.prototype._parseStatement = function (acceptStatements) {
     if (!this._lexer.accept('func', acceptStatements)) return null;
 
